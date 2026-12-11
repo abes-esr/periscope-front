@@ -17,7 +17,7 @@ export class Composants {
    constructor() {
       this._panel = [
          {id: 11, position: 0, isDisplayed: false, isAvailable: true, label: 'Requêtes personnalisées'},
-         {id: 4, position: 1, isDisplayed: false, isAvailable: true, label: 'PCPP thématiques'},
+         {id: 4, position: 1, isDisplayed: false, isAvailable: true, label: 'PGP disciplinaires'},
          {id: 3, position: 2, isDisplayed: false, isAvailable: true, label: 'PCPP régionaux'},
          {id: 0, position: 3, isDisplayed: false, isAvailable: true, label: 'PPN'},
          {id: 1, position: 4, isDisplayed: false, isAvailable: true, label: 'ISSN'},
@@ -26,7 +26,7 @@ export class Composants {
          {id: 6, position: 7, isDisplayed: false, isAvailable: true, label: 'Editeur'},
          {id: 7, position: 8, isDisplayed: false, isAvailable: true, label: 'Langue'},
          {id: 8, position: 9, isDisplayed: false, isAvailable: true, label: 'Pays'},
-         {id: 9, position: 10, isDisplayed: false, isAvailable: true, label: 'PCP & RCR (même exemplaire)'},
+         {id: 9, position: 10, isDisplayed: false, isAvailable: true, label: 'PCP/PGP & RCR (même exemplaire)'},
          {id: 10, position: 11, isDisplayed: false, isAvailable: true, label: "Statut de l'établissement"},
       ];
    }

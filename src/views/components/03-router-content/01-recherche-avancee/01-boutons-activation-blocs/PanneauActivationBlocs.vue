@@ -1,6 +1,6 @@
 <template>
    <div>
-      <div style="color: #2c2968; font-size: 1.2em; margin-bottom: 1em"><strong>Il est possible de sélectionner plusieurs blocs de recherche</strong> (sauf 'PCP & RCR')</div>
+      <div style="color: #2c2968; font-size: 1.2em; margin-bottom: 1em"><strong>Il est possible de sélectionner plusieurs blocs de recherche</strong> (sauf 'PCP/PGP & RCR')</div>
       <v-container class="ma-0 pa-0 outlined-app blocPanel" fluid>
          <v-row justify="center" align="center">
             <v-col v-for="item in items" :key="item.id">

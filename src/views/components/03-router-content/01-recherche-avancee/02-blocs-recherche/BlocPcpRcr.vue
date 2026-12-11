@@ -5,7 +5,7 @@
             <v-expansion-panel-header>
                <template v-slot:default="{open}">
                   <v-row no-gutters>
-                     <v-col xs="12" sm="4" lg="7"> Recherche par PCP et RCR d'un même exemplaire </v-col>
+                     <v-col xs="12" sm="4" lg="7"> Recherche par PCP/PGP et RCR d'un même exemplaire </v-col>
                      <v-col xs="12" sm="8" lg="4" class="text--secondary">
                         <v-fade-transition leave-absolute>
                            <span v-if="open || (returnRcr === '' && returnPcp === '')" key="0"> Saisissez un PCP et un RCR </span>
