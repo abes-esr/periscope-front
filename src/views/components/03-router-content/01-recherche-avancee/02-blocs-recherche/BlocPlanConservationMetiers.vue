@@ -15,7 +15,7 @@
             <v-expansion-panel-header>
                <template v-slot:default="{open}">
                   <v-row no-gutters>
-                     <v-col xs="12" sm="4" lg="3"> Recherche par PCPP thématiques </v-col>
+                     <v-col xs="12" sm="4" lg="3"> Recherche par PGP disciplinaires </v-col>
                      <v-col xs="12" sm="8" lg="9" class="text--secondary">
                         <v-fade-transition leave-absolute>
                            <span v-if="open || getMetiersChecked.length === 0" key="0"></span>

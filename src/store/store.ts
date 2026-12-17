@@ -542,7 +542,7 @@ export default new Vuex.Store({
                {id: PanelType.ISSN, position: 2, isDisplayed: false, isAvailable: true, label: 'ISSN'},
                {id: PanelType.RCR, position: 3, isDisplayed: false, isAvailable: true, label: 'RCR'},
                {id: PanelType.REGIONS, position: 4, isDisplayed: false, isAvailable: true, label: 'PCPP régionaux'},
-               {id: PanelType.METIERS, position: 5, isDisplayed: false, isAvailable: true, label: 'PCPP thématiques'},
+               {id: PanelType.METIERS, position: 5, isDisplayed: false, isAvailable: true, label: 'PGP disciplinaires'},
                {id: PanelType.WORDS, position: 6, isDisplayed: false, isAvailable: true, label: 'Mots du Titre'},
                {id: PanelType.EDITOR, position: 7, isDisplayed: false, isAvailable: true, label: 'Editeur'},
                {id: PanelType.LANG, position: 8, isDisplayed: false, isAvailable: true, label: 'Langue'},
@@ -552,7 +552,7 @@ export default new Vuex.Store({
                   position: 10,
                   isDisplayed: false,
                   isAvailable: true,
-                  label: 'PCP & RCR (même exemplaire)',
+                  label: 'PCP/PGP & RCR (même exemplaire)',
                },
                {
                   id: PanelType.STATUT,
