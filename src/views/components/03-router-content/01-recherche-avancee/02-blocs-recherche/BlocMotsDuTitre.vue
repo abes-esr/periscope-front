@@ -92,7 +92,7 @@
 </template>
 
 <script lang="ts">
-import {Component, Vue} from 'vue-property-decorator';
+import {Component, Vue, Watch} from 'vue-property-decorator';
 import {Operator, BlocOperator} from '@/store/recherche/BlocDefinition';
 import {Logger} from '@/utils/Logger';
 import {AvailableSwitch, DisplaySwitch, Movement, PanelAvailableSwitchProvider, PanelDisplaySwitchProvider, PanelMovementProvider, PanelType} from '@/store/composant/ComposantDefinition';
@@ -177,11 +177,14 @@ export default class ComponentMotsDuTitre extends Vue {
     * @return Chaîne de caractère avec les mots du titre séparés par des espaces
     */
    get getTitreEntered(): string {
-      let motsDuTitreInString = '';
-      this.$store.state.blocMotsDuTitre._selected.forEach((element: string) => {
-         motsDuTitreInString += element + ' ';
-      });
-      return motsDuTitreInString;
+      return this.$store.state.blocMotsDuTitre._selected.join(' ');
+   }
+
+   @Watch('getTitreEntered')
+   onStoreTitreChanged(newVal: string): void {
+      if (this.titreEntered !== newVal) {
+         this.titreEntered = newVal;
+      }
    }
 
    /**
@@ -239,15 +242,11 @@ export default class ComponentMotsDuTitre extends Vue {
     * Mise à jour des mots du titre sélectionnés
     */
    updateBlocTitre(): void {
-      if (String(this.titreEntered) === 'null') {
-         this.$store.dispatch('updateSelectedMotsDuTitre', '').catch((err) => {
-            Logger.error(err);
-         });
-      } else {
-         this.$store.dispatch('updateSelectedMotsDuTitre', this.titreEntered).catch((err) => {
-            Logger.error(err);
-         });
-      }
+      const normalized = this.titreEntered == null || String(this.titreEntered) === 'null' ? '' : this.titreEntered.trim().replace(/\s+/g, ' ');
+      this.titreEntered = normalized;
+      this.$store.dispatch('updateSelectedMotsDuTitre', normalized).catch((err) => {
+         Logger.error(err);
+      });
    }
 
    /******************** Panel Events ***************************/

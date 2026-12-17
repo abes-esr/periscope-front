@@ -263,13 +263,11 @@ export default new Vuex.Store({
       },
       mutationMotsDuTitre(state, stringEntered: string) {
          Logger.debug('Mutation des Mots du titre');
-         state.blocMotsDuTitre._selected = [];
-         if (stringEntered === '') {
+         const trimmed = typeof stringEntered === 'string' ? stringEntered.trim() : '';
+         if (trimmed === '') {
             state.blocMotsDuTitre._selected = [];
          } else {
-            stringEntered.split(' ').forEach((element: string) => {
-               state.blocMotsDuTitre._selected.push(String(element));
-            });
+            state.blocMotsDuTitre._selected = trimmed.split(/\s+/).filter((el: string) => el.length > 0);
          }
       },
       resetMotsDuTitre(state) {
@@ -296,7 +294,20 @@ export default new Vuex.Store({
       },
       mutationEditeur(state, arraySent: Array<string>) {
          Logger.debug('Mutation des Editeurs');
-         state.blocEditeur._selected = arraySent;
+         const normalized: Array<string> = [];
+         const seen = new Set<string>();
+         if (Array.isArray(arraySent)) {
+            arraySent.forEach((element: string) => {
+               if (typeof element === 'string') {
+                  const trimmed = element.trim();
+                  if (trimmed.length > 0 && !seen.has(trimmed)) {
+                     seen.add(trimmed);
+                     normalized.push(trimmed);
+                  }
+               }
+            });
+         }
+         state.blocEditeur._selected = normalized;
       },
       resetEditeur(state) {
          Logger.debug('Reset des Editeurs');

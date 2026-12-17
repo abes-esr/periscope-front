@@ -33,7 +33,7 @@
                      <!--Elements-->
                      <v-tooltip top max-width="20vw" open-delay="700">
                         <template v-slot:activator="{on}">
-                           <v-combobox @change="updateSelectedEditeur" @blur="updateSelectedEditeur" @keyup.enter="updateSelectedEditeur" multiple outlined small-chips label="ex : elsevier" class="style2" placeholder="ex : elsevier" v-model="editeurEntered" v-on="on">
+                           <v-combobox :search-input.sync="currentValue" @change="updateSelectedEditeur" @blur="onBlurOrEnterEditeur" @keyup.enter="onBlurOrEnterEditeur" multiple outlined small-chips label="ex : elsevier" class="style2" placeholder="ex : elsevier" v-model="editeurEntered" v-on="on">
                               <template v-slot:selection="{item}">
                                  <v-chip close @click:close="removeItemEditeur(item)">
                                     <span class="pr-2">{{ item }}</span>
@@ -98,7 +98,7 @@
 </template>
 
 <script lang="ts">
-import {Component, Vue} from 'vue-property-decorator';
+import {Component, Vue, Watch} from 'vue-property-decorator';
 import {Operator, BlocOperator} from '@/store/recherche/BlocDefinition';
 import {Logger} from '@/utils/Logger';
 import {AvailableSwitch, DisplaySwitch, Movement, PanelAvailableSwitchProvider, PanelDisplaySwitchProvider, PanelMovementProvider, PanelType} from '@/store/composant/ComposantDefinition';
@@ -115,6 +115,7 @@ export default class ComponentEditeur extends Vue {
    external_operator_selected: Operator;
    internal_operator_selected: Operator;
    editeurEntered: Array<string>;
+   currentValue: string | null = null;
    panel: [0];
 
    constructor() {
@@ -126,7 +127,8 @@ export default class ComponentEditeur extends Vue {
       this.list_internal_operator_to_select = this.getInternalOperatorList;
       this.external_operator_selected = this.getExternalOperatorSelected;
       this.internal_operator_selected = this.getInternalOperatorSelected;
-      this.editeurEntered = this.getEditeursSelected;
+      this.editeurEntered = [...this.getEditeursSelected];
+      this.currentValue = null;
    }
 
    /**
@@ -198,11 +200,18 @@ export default class ComponentEditeur extends Vue {
     * @return Les éditeurs sélectionnés séparés par des espaces
     */
    get getEditeurEnteredInString(): string {
-      let editeursInString = '';
-      this.$store.state.blocEditeur._selected.forEach((element: string) => {
-         editeursInString += element + ' ';
-      });
-      return editeursInString;
+      return this.$store.state.blocEditeur._selected.join(' ');
+   }
+
+   @Watch('getEditeursSelected')
+   onStoreEditeursChanged(newVal: Array<string>): void {
+      const isDifferent = newVal.length !== this.editeurEntered.length || newVal.some((val, index) => val !== this.editeurEntered[index]);
+      if (isDifferent) {
+         this.editeurEntered = [...newVal];
+      }
+      if (newVal.length === 0) {
+         this.currentValue = null;
+      }
    }
 
    /**
@@ -219,6 +228,7 @@ export default class ComponentEditeur extends Vue {
     * Réinitialisation des valeurs du bloc
     */
    clearSelectedValues(): void {
+      this.currentValue = null;
       this.$store.dispatch('resetBlocEditeur').catch((err) => {
          Logger.error(err);
       });
@@ -233,7 +243,8 @@ export default class ComponentEditeur extends Vue {
       this.list_internal_operator_to_select = this.getInternalOperatorList;
       this.external_operator_selected = this.getExternalOperatorSelected;
       this.internal_operator_selected = this.getInternalOperatorSelected;
-      this.editeurEntered = this.getEditeursSelected;
+      this.editeurEntered = [...this.getEditeursSelected];
+      this.currentValue = null;
    }
 
    /******************** Events ***************************/
@@ -271,10 +282,41 @@ export default class ComponentEditeur extends Vue {
    }
 
    /**
+    * Valide une éventuelle saisie en cours lors du blur ou de la touche Entrée
+    */
+   onBlurOrEnterEditeur(): void {
+      if (typeof this.currentValue === 'string') {
+         const pending = this.currentValue.trim();
+         if (pending.length > 0) {
+            this.editeurEntered.push(pending);
+         }
+      }
+      this.currentValue = null;
+      this.updateSelectedEditeur();
+   }
+
+   /**
     * Mise à jour des éditeurs sélectionnés
     */
    updateSelectedEditeur(): void {
-      this.$store.dispatch('updateSelectedEditeur', this.editeurEntered).catch((err) => {
+      if (typeof this.currentValue === 'string' && this.currentValue.trim().length === 0) {
+         this.currentValue = null;
+      }
+      const seen = new Set<string>();
+      const normalized: Array<string> = [];
+      if (Array.isArray(this.editeurEntered)) {
+         this.editeurEntered.forEach((element: string) => {
+            if (typeof element === 'string') {
+               const trimmed = element.trim();
+               if (trimmed.length > 0 && !seen.has(trimmed)) {
+                  seen.add(trimmed);
+                  normalized.push(trimmed);
+               }
+            }
+         });
+      }
+      this.editeurEntered = normalized;
+      this.$store.dispatch('updateSelectedEditeur', normalized).catch((err) => {
          Logger.error(err);
       });
    }
