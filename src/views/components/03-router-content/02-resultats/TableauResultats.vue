@@ -270,7 +270,7 @@ export default class TableauResultats extends Vue {
             sortable: true,
          },
          {
-            text: 'Code PCP',
+            text: 'Code PCP/PGP',
             value: TriType[TriType.pcpList],
             sortable: true,
          },
