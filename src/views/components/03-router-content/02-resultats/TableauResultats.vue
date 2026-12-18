@@ -1,143 +1,38 @@
 <template>
-   <v-container class="outlined-app" fluid>
-      <v-container style="padding: 5px; text-align: left" fluid>
-         <v-row align-content="center" class="justify-space-between">
-            <v-col cols="4">
-               <v-tooltip top open-delay="700">
-                  <template v-slot:activator="{on}">
-                     <v-btn class="outlined-app btnTableau" outlined small @click.stop="displayDrawer = !displayDrawer" v-on="on"><v-icon>mdi-format-list-bulleted-square</v-icon></v-btn>
-                  </template>
-                  <span>Afficher / Cacher les facettes</span>
-               </v-tooltip>
-               <v-tooltip top open-delay="700">
-                  <template v-slot:activator="{on}">
-                     <v-btn class="btnTableau" :disabled="isSelectionEmpty" outlined small v-on="on" @click="displayLoad"><download-csv :delimiter="'\t'" :data="selected" name="periscope-export.tsv" :fields="getFieldsToExport"> Exporter </download-csv></v-btn>
-                  </template>
-                  <span>Exporter la sélection au format TSV</span>
-               </v-tooltip>
-               <v-tooltip top open-delay="700">
-                  <template v-slot:activator="{on}">
-                     <v-btn class="outlined-app btnTableau" outlined small @click="sortColumns" v-on="on">Appliquer les tris</v-btn>
-                  </template>
-                  <span>Appliquer les tris</span>
-               </v-tooltip>
-               <v-tooltip top open-delay="700">
-                  <template v-slot:activator="{on}">
-                     <v-btn class="outlined-app btnTableau" outlined small @click="clearSort" v-on="on"><v-icon>mdi-cancel</v-icon></v-btn>
-                  </template>
-                  <span>Réinitialiser les tris</span>
-               </v-tooltip>
-            </v-col>
-            <v-col cols="3">
-               <v-tooltip top open-delay="700">
-                  <template v-slot:activator="{on}">
-                     <v-btn icon color="primary" @click="previousPage" :disabled="isFirstPage" v-on="on"><v-icon>mdi-arrow-left</v-icon></v-btn>
-                  </template>
-                  <span>Aller à la page précédente</span>
-               </v-tooltip>
-               <v-chip color="primary" outlined>
-                  <v-icon left>mdi-file-document-outline</v-icon>
-                  Page {{ getCurrentPage }} sur {{ getMaxPage }}
-               </v-chip>
-               <v-tooltip top open-delay="700">
-                  <template v-slot:activator="{on}">
-                     <v-btn icon color="primary" @click="nextPage" :disabled="isLastPage" v-on="on"><v-icon>mdi-arrow-right</v-icon></v-btn>
-                  </template>
-                  <span>Aller à la page suivante</span>
-               </v-tooltip>
-            </v-col>
-            <v-col cols="5">
-               <v-text-field v-model="search" append-icon="mdi-magnify" label="Recherche approfondie sur page en cours" single-line hide-details style="margin: 0 !important; padding: 0 !important"></v-text-field>
-            </v-col>
-         </v-row>
-         <v-row class="secondary-line">
-            <v-col>Requête : {{ getMaxNotice }} notices ({{ getExecutionTime }} secondes)</v-col>
-         </v-row>
-      </v-container>
-      <v-container fluid>
-         <v-row>
-            <v-col class="d-flex justify-end">
-               <v-tooltip top open-delay="700">
-                  <template v-slot:activator="{on}">
-                     <v-btn class="outlined-app btnTableau" outlined small @click="goToBottomOfPage" v-on="on"><v-icon>mdi-arrow-down</v-icon></v-btn>
-                  </template>
-                  <span>Aller en bas de la page</span>
-               </v-tooltip>
-            </v-col>
-         </v-row>
-      </v-container>
-      <v-row style="margin-top: 10px" class="align-start justify-space-around">
-         <v-navigation-drawer v-model="drawer" permanent style="background-color: #f1f1f2" v-bind:class="[displayDrawer ? 'd-flex' : 'd-none']">
-            <v-expansion-panels multiple accordion>
-               <v-expansion-panel v-for="f in facettes" :key="f.zone" style="background-color: #f1f1f2">
-                  <v-expansion-panel-header>
-                     {{ mappingLabelFacet[f.zone] }}
-                  </v-expansion-panel-header>
-                  <v-expansion-panel-content style="padding-left: 0.5em; margin-top: -0.5em">
-                     <v-container fluid v-for="(val, i) in f.valeurs" :key="i" style="max-height: 2em; padding: 0">
-                        <v-checkbox :label="convertFacetToLabel(f.zone, val.key) + ' (' + val.occurrence + ')'" @change="updateStoreFacet(f.zone, val.key)"></v-checkbox>
-                     </v-container>
-                  </v-expansion-panel-content>
-               </v-expansion-panel>
-            </v-expansion-panels>
-         </v-navigation-drawer>
-         <v-card class="d-flex flex-grow-1 flex-shrink-1" v-bind:class="[displayDrawer ? 'tabResultatSmallWidth' : 'tabResultatFullWidth']">
-            <v-data-table
-               style="width: 100%"
-               :custom-sort="customSort"
-               :sort-by="orderLabels"
-               :sort-desc="orderBooleans"
-               dense
-               multi-sort
-               :search="search"
-               :headers="headers"
-               :items="notices"
-               :loading="loading"
-               :single-expand="singleExpand"
-               :expanded.sync="expanded"
-               v-model="selected"
-               loading-text="Chargement des notices... veuillez patienter"
-               item-key="ppn"
-               show-select
-               show-expand
-               :items-per-page="getNumberOfNoticesAskedForNewCall"
-               v-on:dblclick:row="dblClickOnRow"
-               @update:items-per-page="getItemPerPage"
-               :footer-props="{
-                  disablePagination: true,
-                  pageText: '',
-                  itemsPerPageText: 'nombre de notices affichées',
-                  itemsPerPageOptions: [25, 250, 1000, getMaxNotice],
-                  showFirstLastPage: false,
-                  firstIcon: 'mdi-arrow-collapse-left',
-                  lastIcon: 'mdi-arrow-collapse-right',
-                  prevIcon: '',
-                  nextIcon: '',
-               }"
-            >
-               <template v-for="h in headers" v-slot:[`header.${h.value}`]="{headers}">
-                  <v-tooltip top v-bind:key="h.value" max-width="15vw" open-delay="700">
-                     <template v-slot:activator="{on}">
-                        <span v-on="on" style="color: black; font-weight: bold">{{ h.text }}</span>
-                     </template>
-                     <span>Cliquez sur la colonne pour trier par {{ h.text }} puis cliquez sur 'Appliquer les tris'</span>
-                  </v-tooltip>
-               </template>
-               <template v-slot:expanded-item="{item}">
-                  <td :colspan="headers.length">
-                     <div class="v-data-table_line">Liste des établissements : {{ item.rcrList }}<br /></div>
-                  </td>
-               </template>
-               <template v-slot:[`item.linkSudoc`]="{item}">
-                  <a target="_blank" v-if="item.linkSudoc" :href="item.linkSudoc">
-                     <img src="@/assets/logo-carre-sudoc.svg" width="30em" />
-                  </a>
-               </template>
-            </v-data-table>
-         </v-card>
-         <v-container fluid>
+   <div>
+      <div v-if="notices.length > 0" style="color: #2c2968; font-size: 1.2em; margin-bottom: 1em">
+         <strong>Double-cliquez sur une ligne pour afficher la timeline</strong>
+      </div>
+      <v-container class="outlined-app" fluid>
+         <v-container style="padding: 5px; text-align: left" fluid>
             <v-row align-content="center" class="justify-space-between">
-               <v-col cols="6">
+               <v-col cols="4">
+                  <v-tooltip top open-delay="700">
+                     <template v-slot:activator="{on}">
+                        <v-btn class="outlined-app btnTableau" outlined small @click.stop="displayDrawer = !displayDrawer" v-on="on"><v-icon>mdi-format-list-bulleted-square</v-icon></v-btn>
+                     </template>
+                     <span>Afficher / Cacher les facettes</span>
+                  </v-tooltip>
+                  <v-tooltip top open-delay="700">
+                     <template v-slot:activator="{on}">
+                        <v-btn class="btnTableau" :disabled="isSelectionEmpty" outlined small v-on="on" @click="displayLoad"><download-csv :delimiter="'\t'" :data="selected" name="periscope-export.tsv" :fields="getFieldsToExport"> Exporter </download-csv></v-btn>
+                     </template>
+                     <span>Exporter la sélection au format TSV</span>
+                  </v-tooltip>
+                  <v-tooltip top open-delay="700">
+                     <template v-slot:activator="{on}">
+                        <v-btn class="outlined-app btnTableau" outlined small @click="sortColumns" v-on="on">Appliquer les tris</v-btn>
+                     </template>
+                     <span>Appliquer les tris</span>
+                  </v-tooltip>
+                  <v-tooltip top open-delay="700">
+                     <template v-slot:activator="{on}">
+                        <v-btn class="outlined-app btnTableau" outlined small @click="clearSort" v-on="on"><v-icon>mdi-cancel</v-icon></v-btn>
+                     </template>
+                     <span>Réinitialiser les tris</span>
+                  </v-tooltip>
+               </v-col>
+               <v-col cols="3">
                   <v-tooltip top open-delay="700">
                      <template v-slot:activator="{on}">
                         <v-btn icon color="primary" @click="previousPage" :disabled="isFirstPage" v-on="on"><v-icon>mdi-arrow-left</v-icon></v-btn>
@@ -155,18 +50,128 @@
                      <span>Aller à la page suivante</span>
                   </v-tooltip>
                </v-col>
+               <v-col cols="5">
+                  <v-text-field v-model="search" append-icon="mdi-magnify" label="Recherche approfondie sur page en cours" single-line hide-details style="margin: 0 !important; padding: 0 !important"></v-text-field>
+               </v-col>
+            </v-row>
+            <v-row class="secondary-line">
+               <v-col>Requête : {{ getMaxNotice }} notices ({{ getExecutionTime }} secondes)</v-col>
+            </v-row>
+         </v-container>
+         <v-container fluid>
+            <v-row>
                <v-col class="d-flex justify-end">
                   <v-tooltip top open-delay="700">
                      <template v-slot:activator="{on}">
-                        <v-btn class="outlined-app" style="margin-bottom: -1em" outlined small @click="goToTopOfPage" v-on="on"><v-icon>mdi-arrow-up</v-icon></v-btn>
+                        <v-btn class="outlined-app btnTableau" outlined small @click="goToBottomOfPage" v-on="on"><v-icon>mdi-arrow-down</v-icon></v-btn>
                      </template>
-                     <span>Aller en haut de la page</span>
+                     <span>Aller en bas de la page</span>
                   </v-tooltip>
                </v-col>
             </v-row>
          </v-container>
-      </v-row>
-   </v-container>
+         <v-row style="margin-top: 10px" class="align-start justify-space-around">
+            <v-navigation-drawer v-model="drawer" permanent style="background-color: #f1f1f2" v-bind:class="[displayDrawer ? 'd-flex' : 'd-none']">
+               <v-expansion-panels multiple accordion>
+                  <v-expansion-panel v-for="f in facettes" :key="f.zone" style="background-color: #f1f1f2">
+                     <v-expansion-panel-header>
+                        {{ mappingLabelFacet[f.zone] }}
+                     </v-expansion-panel-header>
+                     <v-expansion-panel-content style="padding-left: 0.5em; margin-top: -0.5em">
+                        <v-container fluid v-for="(val, i) in f.valeurs" :key="i" style="max-height: 2em; padding: 0">
+                           <v-checkbox :label="convertFacetToLabel(f.zone, val.key) + ' (' + val.occurrence + ')'" @change="updateStoreFacet(f.zone, val.key)"></v-checkbox>
+                        </v-container>
+                     </v-expansion-panel-content>
+                  </v-expansion-panel>
+               </v-expansion-panels>
+            </v-navigation-drawer>
+            <v-card class="d-flex flex-grow-1 flex-shrink-1" v-bind:class="[displayDrawer ? 'tabResultatSmallWidth' : 'tabResultatFullWidth']">
+               <v-data-table
+                  style="width: 100%"
+                  :custom-sort="customSort"
+                  :sort-by="orderLabels"
+                  :sort-desc="orderBooleans"
+                  dense
+                  multi-sort
+                  :search="search"
+                  :headers="headers"
+                  :items="notices"
+                  :loading="loading"
+                  :single-expand="singleExpand"
+                  :expanded.sync="expanded"
+                  v-model="selected"
+                  loading-text="Chargement des notices... veuillez patienter"
+                  item-key="ppn"
+                  show-select
+                  show-expand
+                  :items-per-page="getNumberOfNoticesAskedForNewCall"
+                  v-on:dblclick:row="dblClickOnRow"
+                  @update:items-per-page="getItemPerPage"
+                  :footer-props="{
+                     disablePagination: true,
+                     pageText: '',
+                     itemsPerPageText: 'nombre de notices affichées',
+                     itemsPerPageOptions: [25, 250, 1000, getMaxNotice],
+                     showFirstLastPage: false,
+                     firstIcon: 'mdi-arrow-collapse-left',
+                     lastIcon: 'mdi-arrow-collapse-right',
+                     prevIcon: '',
+                     nextIcon: '',
+                  }"
+               >
+                  <template v-for="h in headers" v-slot:[`header.${h.value}`]="{headers}">
+                     <v-tooltip top v-bind:key="h.value" max-width="15vw" open-delay="700">
+                        <template v-slot:activator="{on}">
+                           <span v-on="on" style="color: black; font-weight: bold">{{ h.text }}</span>
+                        </template>
+                        <span>Cliquez sur la colonne pour trier par {{ h.text }} puis cliquez sur 'Appliquer les tris'</span>
+                     </v-tooltip>
+                  </template>
+                  <template v-slot:expanded-item="{item}">
+                     <td :colspan="headers.length">
+                        <div class="v-data-table_line">Liste des établissements : {{ item.rcrList }}<br /></div>
+                     </td>
+                  </template>
+                  <template v-slot:[`item.linkSudoc`]="{item}">
+                     <a target="_blank" v-if="item.linkSudoc" :href="item.linkSudoc">
+                        <img src="@/assets/logo-carre-sudoc.svg" width="30em" />
+                     </a>
+                  </template>
+               </v-data-table>
+            </v-card>
+            <v-container fluid>
+               <v-row align-content="center" class="justify-space-between">
+                  <v-col cols="6">
+                     <v-tooltip top open-delay="700">
+                        <template v-slot:activator="{on}">
+                           <v-btn icon color="primary" @click="previousPage" :disabled="isFirstPage" v-on="on"><v-icon>mdi-arrow-left</v-icon></v-btn>
+                        </template>
+                        <span>Aller à la page précédente</span>
+                     </v-tooltip>
+                     <v-chip color="primary" outlined>
+                        <v-icon left>mdi-file-document-outline</v-icon>
+                        Page {{ getCurrentPage }} sur {{ getMaxPage }}
+                     </v-chip>
+                     <v-tooltip top open-delay="700">
+                        <template v-slot:activator="{on}">
+                           <v-btn icon color="primary" @click="nextPage" :disabled="isLastPage" v-on="on"><v-icon>mdi-arrow-right</v-icon></v-btn>
+                        </template>
+                        <span>Aller à la page suivante</span>
+                     </v-tooltip>
+                  </v-col>
+                  <v-col class="d-flex justify-end">
+                     <v-tooltip top open-delay="700">
+                        <template v-slot:activator="{on}">
+                           <v-btn class="outlined-app" style="margin-bottom: -1em" outlined small @click="goToTopOfPage" v-on="on"><v-icon>mdi-arrow-up</v-icon></v-btn>
+                        </template>
+                        <span>Aller en haut de la page</span>
+                     </v-tooltip>
+                  </v-col>
+               </v-row>
+            </v-container>
+         </v-row>
+      </v-container>
+   </div>
 </template>
 
 <script lang="ts">
