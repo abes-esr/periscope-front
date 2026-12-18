@@ -255,8 +255,8 @@ export class SearchRequest {
       };
       facettes.push(facetJson);
 
-      // Construction des filtres des facettes
-      const filtres: Array<FacetteType> = filtresFacettes._filters;
+      // Construction des filtres des facettes (uniquement les zones avec au moins une valeur sélectionnée)
+      const filtres: Array<FacetteType> = filtresFacettes._filters.filter((f: FacetteType) => Array.isArray(f.valeurs) && f.valeurs.length > 0);
 
       return {criteres: criteria, tri: sort, facettes: facettes, filtresFacettes: filtres};
    }
